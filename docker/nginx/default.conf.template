@@ -19,6 +19,14 @@ server {
         return 404;
     }
 
+    # /stub_status expõe estatísticas internas do nginx (conexões ativas, requisições etc.).
+    # Só a rede interna Docker pode alcançar; o navegador em localhost:8080/stub_status recebe 403.
+    location = /stub_status {
+        stub_status;
+        allow 172.16.0.0/12;   # range padrão das redes bridge do Docker (edge-network)
+        deny all;
+    }
+
     location / {
         autoindex on; # Mostra índice de arquivos se não encontrar o index
         try_files $uri.html $uri $uri/ @node; # Procura o arquivo estático => procura o diretório estático => senao vai para o bloco @node

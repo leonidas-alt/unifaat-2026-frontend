@@ -19,10 +19,12 @@ export const httpDuration = new Histogram({
     registers: [register]
 })
 
-// Acertos (hit) e erros (miss) do cache do relatório
+// Acertos (hit) e erros (miss) do cache, por resultado e por endpoint (relatorio | chat-recent).
+// O label endpoint é opcional: quem não informa usa a string vazia, e as queries existentes
+// do dashboard (sum sem by(endpoint)) continuam funcionando sem mudança.
 export const cacheRequests = new Counter({
     name: 'cache_requests_total',
-    help: 'Consultas ao cache do relatório, por resultado (hit ou miss)',
-    labelNames: ['result'],
+    help: 'Consultas ao cache, por resultado (hit ou miss) e por endpoint',
+    labelNames: ['result', 'endpoint'],
     registers: [register]
 })

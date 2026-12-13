@@ -1,0 +1,9 @@
+Nome: Emysant Trevo Santos
+RA: 4023575
+GitHub: https://github.com/leonidas-alt
+
+Invalidação no worker: A invalidação fica no worker porque é ele quem de fato grava a mensagem nova no banco. O `ChatMessageEvent` apenas recebe o evento do websocket e enfileira o job — nesse momento o dado ainda não existe no Postgres, então apagar o cache seria prematuro e incorreto. O worker (`SaveMessageJob`) executa depois, dentro do banco já confirmado; só aí ele sabe com certeza que a tabela `messages` mudou e que qualquer leitura cacheada está desatualizada. Invalidar antes de gravar criaria uma janela onde o cache novo seria reconstruído com o dado antigo; invalidar depois da gravação garante que o próximo GET já busca o dado atualizado.
+
+Redes do exporter: O `nginx-exporter-container` precisa estar em duas redes ao mesmo tempo. Para ler o `/stub_status`, ele precisa alcançar o `nginx-container`, que só existe na `edge-network`. Para ser coletado pelo Prometheus, ele precisa estar visível na `data-network`, onde o `prometheus-container` vive. Nenhuma outra rede resolve os dois requisitos com um único serviço; por isso o exporter entra nas duas redes simultaneamente, com o alias `nginx_exporter_host`, e nenhuma porta é publicada no host.
+
+O que o stub_status mede: O `stub_status` mede o tráfego que passa pelo Nginx antes de qualquer encaminhamento: conexões ativas, requisições aceitas, lidas e processadas, e conexões em estado de espera (waiting). Isso inclui requisições que o Nginx responde sozinho — arquivos estáticos em `/var/www`, arquivos das aulas, o próprio HTML de login — sem nunca chegar ao Node. O `/metrics` do `nodeweb` só conta o que o Express processa; qualquer requisição que o Nginx serviu diretamente do disco é invisível para o Node. O `stub_status` cobre esse ponto cego e mostra a carga real que chega ao servidor.

@@ -254,6 +254,22 @@ services:
     networks:
       - edge-network   # só a borda: não enxerga o banco
 
+  #NGINX EXPORTER (coleta o /stub_status do nginx e expõe /metrics no formato Prometheus)
+  nginx-exporter-container:
+    image: nginx/nginx-prometheus-exporter:1.4.1
+    command: ["--nginx.scrape-uri=http://nginx-container/stub_status"]
+    depends_on:
+      - nginx-container
+    restart: unless-stopped
+    # Sem "ports": o exporter só precisa ser visto pelo Prometheus, pela data-network
+    networks:
+      edge-network:    # alcança o nginx pelo /stub_status
+        aliases:
+          - nginx_exporter_host
+      data-network:    # o Prometheus coleta o /metrics por aqui
+        aliases:
+          - nginx_exporter_host
+
   #POSTGRES
   postgres-container:
     image: postgres:18
