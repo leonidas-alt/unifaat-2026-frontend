@@ -16,11 +16,13 @@ program
     .name('websocket')
     .description('Servidor WebSocket: segura as conexões dos clients e distribui eventos pelo RabbitMQ')
     .option('--exchange <exchange>', 'Nome do exchange fanout que este servidor assina')
+    .option('--results <results>', 'Nome do exchange fanout de resultados de workers')
     .option('--port <port>', 'Porta do servidor WebSocket')
     .parse(process.argv)
 
 const options = program.opts()
 const exchange = options.exchange || 'notifications'
+const resultsExchange = options.results || 'results'
 const port = Number(options.port || 3001)
 
 const events = await loadEvents(path.join(__dirname, 'app', 'Events'))
@@ -68,6 +70,22 @@ await rabbit.subscribe(exchange, (event, payload) => {
         return
     }
 
+    // Se o payload carrega sala, entrega só para quem está nela; sem sala, faz broadcast
+    if (payload?.room) {
+        io.to(payload.room).emit(event, payload)
+        return
+    }
+
+    io.emit(event, payload)
+})
+
+// Resultados de workers (ex.: miniatura gerada pelo ProcessChatImageJob): entrega à sala
+await rabbit.subscribe(resultsExchange, (event, payload) => {
+    if (payload?.room) {
+        io.to(payload.room).emit(event, payload)
+        return
+    }
+
     io.emit(event, payload)
 })
 
@@ -82,5 +100,5 @@ process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)
 
 httpServer.listen(port, () => {
-    console.log(`Websocket iniciado na porta ${port}. Exchange: ${exchange}`)
+    console.log(`Websocket iniciado na porta ${port}. Exchange: ${exchange} | Results: ${resultsExchange}`)
 })

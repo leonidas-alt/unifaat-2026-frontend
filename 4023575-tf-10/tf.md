@@ -1,0 +1,5 @@
+Nome: Emilly Santos de Oliveira
+RA: 4023575
+GitHub: https://github.com/leonidas-alt
+
+Armadilha do dispatch: O método `dispatch` em `utils/job.js` chama `rabbit.close()` no bloco `finally` sempre que termina de publicar uma mensagem na fila. Dentro do worker isso é desejável quando o job abriu a própria conexão, mas dentro do servidor WebSocket a conexão com o RabbitMQ já estava aberta antes do `dispatch` ser chamado — ela é usada pelo servidor para assinar o exchange e distribuir mensagens aos clients. Fechar essa conexão dentro do `finally` derrubava o canal do exchange, fazendo o chat de texto parar de funcionar depois do primeiro upload de imagem. A correção foi guardar o estado da conexão antes de chamar `rabbit.connect()` (`const wasConnected = rabbit.isConnected()`) e, no `finally`, só fechar se a conexão foi aberta pelo próprio `dispatch` (`if (!wasConnected) { await rabbit.close() }`). Assim, quando o `dispatch` é chamado de dentro do websocket a conexão já está aberta, `wasConnected` é `true` e o `close()` não é executado; quando é chamado de um contexto sem conexão prévia (testes, scripts), a conexão é aberta e fechada normalmente.

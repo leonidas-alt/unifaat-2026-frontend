@@ -38,6 +38,7 @@ export default createEvent({
         }
 
         const name = String(payload?.name ?? '').trim() || 'anônimo'
+        const room = String(payload?.room ?? '').trim() || 'geral'
 
         // Ninguém se passa pelo bot
         if (name.toLowerCase() === BOT_NAME.toLowerCase()) {
@@ -48,7 +49,7 @@ export default createEvent({
         const sentAt = Date.now()
         const ip = ipOf(context.socket)
 
-        await context.notify('chat:message', { name, text: message, sentAt })
+        await context.notify('chat:message', { name, room, text: message, sentAt })
 
         // Gravar no banco não é trabalho do websocket: entrega o job à fila save-message e segue
         await SaveMessageJob.dispatch('save-message', { ip, name, message, sentAt })
